@@ -6,6 +6,7 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using System.Text;
 using System.Security.Cryptography;
+using System.Text.Json;
 
 namespace DevWorkBench
 {
@@ -66,6 +67,17 @@ namespace DevWorkBench
             _tokenContext.Jwts.Update(jwt);
             await _tokenContext.SaveChangesAsync();
             return jwt;
+        }
+
+        public async Task<bool> SetTokenToRevoked (string token)
+        {
+            var list = _tokenContext.Jwts.Where(jwt => jwt.Token == token && jwt.IsRevoked == false).ToList();
+            foreach (var item in list)
+            {
+                item.IsRevoked = true;
+            }
+            await _tokenContext.SaveChangesAsync();
+            return false;
         }
 
         public string GenerateAccessToken (User user)

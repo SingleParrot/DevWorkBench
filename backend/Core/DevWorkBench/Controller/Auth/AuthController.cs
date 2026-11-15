@@ -79,31 +79,29 @@ namespace DevWorkBench
 
         // POST Router Logout 
         [HttpPost]
-        [Route("logout")]
+        [HttpPost("logout")]
         public async Task<ActionResult> Logout()
         {
-            // Add Jwt Variable for Db setting flag so if user login it can be reactivated
-            // Also update db table script and reload container
-            // Refresh token löschen
+            // 1. Prüfen, ob der Cookie existiert und auslesen (hier einheitlich "refreshToken")
             if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken) || string.IsNullOrEmpty(refreshToken))
-    {
-            // Wenn kein Cookie da ist, geben wir trotzdem 200 OK zurück (Sicherheit)
+            {
+                // Wenn kein Cookie da ist, geben wir trotzdem 200 OK zurück (Sicherheit)
                 return Ok(new { message = "Logged out successfully" });
             }
 
+            // 2. Token in der Datenbank auf "revoked" setzen (mit await, falls dein Service async ist)
+            var success = await _tokenService.SetTokenToRevoked(refreshToken);
 
-            var token = String.Empty;
-            //Request.Cookies.TryGetValue("refresh_token",token);
-            //Jwt jwt = new Jwt();
-            //await _tokenService.UpdateToken(jwt);
-
-
-            // Delete Cookies
+            // 3. Cookies im Browser löschen
             Response.Cookies.Delete("access_token");
-            Response.Cookies.Delete("refresh_token");
+            Response.Cookies.Delete("refreshToken");
 
-            // Implement Logout logic
-            return Ok();
+            // 4. Erfolgreich zurückgeben
+            if (!success)
+            {
+                return BadRequest(new { message = "Token can not be revoked" });
+            }
+            return Ok(new { message = "Logged out successfully" });
         }
 
         // POST Router Refresh Token
