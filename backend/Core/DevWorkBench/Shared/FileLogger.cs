@@ -16,7 +16,7 @@ public sealed class FileLogger // File can't be inherited, Singleton pattern
     {
         lock (_lock)
         {
-            string dir = Path.Combine(AppContext.BaseDirectory, "logs");
+        string dir = Path.Combine(AppContext.BaseDirectory, "logs");
         string timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss");
         string fileName = $"log_{timestamp}.log";
 

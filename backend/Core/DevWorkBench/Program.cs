@@ -9,7 +9,9 @@ public class Program
     public static async Task Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
-        builder.Services.AddOpenApi();
+        // Adds swagger ui
+        builder.Services.AddEndpointsApiExplorer();
+        builder.Services.AddSwaggerGen();
         // MVC = Model View Controller
         // Addding Services 
         builder.Services.AddControllers();
@@ -68,7 +70,9 @@ public class Program
 
         if (app.Environment.IsDevelopment())
         {
-            app.MapOpenApi(); // Swagger UI for API documentation
+            // Swagger UI for API documentation
+            app.UseSwagger();
+            app.UseSwaggerUI();
         }
 
         app.UseCors("AllowReactFrontend");
