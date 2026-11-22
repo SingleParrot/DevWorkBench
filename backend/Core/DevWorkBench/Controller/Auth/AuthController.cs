@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Localization;
+using Microsoft.AspNetCore.Identity;
 // Cookie with HttpOnly 
 // .NET Backens sets token back to Login dircetly as Cookie 
 // as HTTP only and Secure
@@ -12,7 +13,7 @@ namespace DevWorkBench
 {
     [ApiController]
     [Route("api/auth")]
-    public class AuthController(UserService _userService,TokenService _tokenService) : ControllerBase
+    public class AuthController(UserService _userService,TokenService _tokenService,AuthRoleService _roleService) : ControllerBase
     {
         // POST Router Login 
         [HttpPost]
@@ -65,42 +66,82 @@ namespace DevWorkBench
             
             return Ok(accessToken); // Returns code 200 and access toekn to save in RAM
         }
-        // POST Router Sign Up
-        [HttpPost]
-        [Route("signup")]
-        public async Task<ActionResult> SignUp([FromBody] RequestUser requestUser)
+
+        [HttpPost("signup")]
+        public async Task<ActionResult> SignUp([FromBody] RegisterRequestUser request)
         {
-            // User sends data to db and password is being hashed and inserted 
+            // 1. Prüfen, ob Username oder E-Mail bereits existiert
+            var existingUserName = await _userService.GetUserByName(request.Username);
+            var existingUserEmail = await _userService.GetUserByEmail(request.Email);
+            if (existingUserEmail != null || existingUserName != null)
+            {
+                return Conflict(new { message = "Username or email already exists." });
+            }
 
+            // 2. Standard-Rolle (z. B. "User") aus der Datenbank laden
+            var roles = await _roleService.GetAllRolesAsync();
 
-            // Implement Sign Up logic
-            return Ok();
+            long? defaultRoleId = roles
+                .FirstOrDefault(r => string.Equals(r.RoleName, "User", StringComparison.OrdinalIgnoreCase))
+                ?.RoleId;
+
+            if (defaultRoleId is null)
+            {
+                return StatusCode(StatusCodes.Status500InternalServerError, new { message = "Default user role not configured." });
+            }
+
+            // 3. User anlegen und Passwort sicher hashen
+            var passwordHasher = new PasswordHasher<User>();
+            var newUser = new User
+            {
+                Username = request.Username,
+                Email = request.Email,
+                RoleId = defaultRoleId.Value,
+                IsActive = false // Auf true setzen, falls keine E-Mail-Bestätigung/Freischaltung nötig ist
+            };
+            newUser.Password = passwordHasher.HashPassword(newUser, request.Password);
+
+            // 4. User in der Datenbank speichern
+            await _userService.CreateUser(newUser);
+
+            return StatusCode(StatusCodes.Status201Created, new { message = "User registered successfully." });
         }
+          
 
         // POST Router Logout 
-        [HttpPost]
         [HttpPost("logout")]
         public async Task<ActionResult> Logout()
         {
-            // 1. Prüfen, ob der Cookie existiert und auslesen (hier einheitlich "refreshToken")
-            if (!Request.Cookies.TryGetValue("refreshToken", out var refreshToken) || string.IsNullOrEmpty(refreshToken))
+            // Einheitlicher Cookie-Name: "refresh_token"
+            if (!Request.Cookies.TryGetValue("refresh_token", out var refreshToken) || string.IsNullOrEmpty(refreshToken))
             {
-                // Wenn kein Cookie da ist, geben wir trotzdem 200 OK zurück (Sicherheit)
                 return Ok(new { message = "Logged out successfully" });
             }
 
-            // 2. Token in der Datenbank auf "revoked" setzen (mit await, falls dein Service async ist)
-            var success = await _tokenService.SetTokenToRevoked(refreshToken);
+            var success = await _tokenService.SetTokenToRevoked(refreshToken); // token cant be used if logged out 
 
-            // 3. Cookies im Browser löschen
-            Response.Cookies.Delete("access_token");
-            Response.Cookies.Delete("refreshToken");
+            var cookieDeleteOptions = new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Strict,
+                Path = "/api/auth"
+            };
 
-            // 4. Erfolgreich zurückgeben
+            Response.Cookies.Delete("refresh_token", cookieDeleteOptions);
+            Response.Cookies.Delete("access_token", new CookieOptions
+            {
+                HttpOnly = true,
+                Secure = true,
+                SameSite = SameSiteMode.Strict,
+                Path = "/"
+            });
+
             if (!success)
             {
                 return BadRequest(new { message = "Token can not be revoked" });
             }
+
             return Ok(new { message = "Logged out successfully" });
         }
 

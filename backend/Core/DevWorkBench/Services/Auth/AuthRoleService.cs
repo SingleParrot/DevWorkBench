@@ -10,7 +10,7 @@ public class AuthRoleService
         this._roleContext = context;
     }
 
-    public async Task<Role?> GetRoleAsync (int id)
+    public async Task<Role?> GetRoleAsync (long id)
     {
         return await this._roleContext.Roles.FindAsync(id);
     }

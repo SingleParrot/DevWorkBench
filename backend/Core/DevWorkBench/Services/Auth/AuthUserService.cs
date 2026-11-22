@@ -1,65 +1,89 @@
-using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore.Internal;
-using Npgsql.EntityFrameworkCore.PostgreSQL.Infrastructure.Internal;
+using Microsoft.EntityFrameworkCore;
 
 namespace DevWorkBench
 {
-    public class UserService
-    {
-        private readonly UserContext _userContext;
-        private PasswordHasher<string> hasher = new PasswordHasher<string>();
-        private AuthRoleService _authRoleService;
+    public class UserService(UserContext _userContext,RoleContext _roleContext, AuthRoleService _authRoleService) {
+        private readonly PasswordHasher<string> _hasher = new();
 
-        public UserService (UserContext context)
-        {
-            this._userContext = context;
-        }
-
-        public async Task<List<User>> GetAllUsers ()
+        public async Task<List<User>> GetAllUsers()
         {
             return await _userContext.Users.ToListAsync();
         }
 
-        public async Task<User?> GetUserByName (string name) // Implemet ? because user can't be implemented
+        public async Task<User?> GetUserByName(string name)
         {
-            var user = await _userContext.Users.FindAsync(name);
-            await SetRoleAsync(user!);
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return null;
+            }
+
+            var user = await _userContext.Users
+                .FirstOrDefaultAsync(u => u.Username == name);
+
+            if (user is not null)
+            {
+                await SetRoleAsync(user);
+            }
+
             return user;
         }
 
-        public async Task SetRoleAsync (User? user)
+        public async Task<User?> GetUserByEmail(string email)
         {
-            user?.Role = await _authRoleService.GetRoleAsync(user.RoleId!);
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                return null;
+            }
+
+            var user = await _userContext.Users
+                .FirstOrDefaultAsync(u => u.Email == email);
+
+            if (user is not null)
+            {
+                await SetRoleAsync(user);
+            }
+
+            return user;
         }
 
-        public async Task<User?> CreateUser (User user)
+        public async Task SetRoleAsync(User user)
         {
-            _userContext.Add(user);
+            ArgumentNullException.ThrowIfNull(user);
+            var role = await _authRoleService.GetRoleAsync((int)user.RoleId);
+            if (role is not null)
+            {
+                user.Role = role;
+            }
+        }
+
+        public async Task<User> CreateUser(User user)
+        {
+            ArgumentNullException.ThrowIfNull(user);
+            _userContext.Users.Add(user);
             await _userContext.SaveChangesAsync();
-            ConsoleLogger.Info($"Created User:" + user.Username);
+            ConsoleLogger.Info($"Created User: {user.Username}");
             return user;
         }
 
         public async Task<User> UpdateUser(User user)
         {
-        
-            var dbUser = await _userContext.Users.FirstOrDefaultAsync(u => u.Id == user.Id);
-    
-            if (dbUser == null)
+            ArgumentNullException.ThrowIfNull(user);
+
+            var dbUser = await _userContext.Users
+                .FirstOrDefaultAsync(u => u.Id == user.Id);
+
+            if (dbUser is null)
             {
                 var message = $"Error while fetching User from Update User: {user.Username}";
                 ConsoleLogger.Error(message);
-                // Actually throw an exception instead of returning null
                 throw new UserException(message);
-
             }
+
             dbUser.Username = user.Username;
             if (!string.IsNullOrWhiteSpace(user.Password))
             {
-                dbUser.Password = hasher.HashPassword(null!, user.Password);
+                dbUser.Password = _hasher.HashPassword(dbUser.Username, user.Password);
             }
 
             dbUser.Email = user.Email;
@@ -67,27 +91,71 @@ namespace DevWorkBench
             dbUser.RoleId = user.RoleId;
 
             await _userContext.SaveChangesAsync();
-            ConsoleLogger.Info($"Updated User:" + dbUser.Username);
+            ConsoleLogger.Info($"Updated User: {dbUser.Username}");
             return dbUser;
         }
 
-        public async Task<User> DeleteUser (User user)
+        public async Task<User> CreateUserAsync(string username, string email, string password, bool isActive = false)
         {
-            _userContext.Remove(user);
+            long userRoleId = await _roleContext.Roles
+                .Where(r => r.RoleName == "user")
+                .Select(r => (long?)r.RoleId)
+                .FirstOrDefaultAsync() ?? 1L;
+
+            var newUser = new User
+            {
+                Username = username,
+                Email = email,
+                Password = _hasher.HashPassword(username, password),
+                IsActive = isActive,
+                RoleId = userRoleId
+            };
+
+            _userContext.Users.Add(newUser);
             await _userContext.SaveChangesAsync();
-            ConsoleLogger.Info($"Deleted User:" + user.Username);
+
+            return newUser;
+        }
+
+        public async Task<User?> DeleteUser(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name))
+            {
+                return null;
+            }
+
+            var user = await _userContext.Users
+                .FirstOrDefaultAsync(u => u.Username == name);
+
+            if (user is null)
+            {
+                return null;
+            }
+
+            _userContext.Users.Remove(user);
+            await _userContext.SaveChangesAsync();
+
+            ConsoleLogger.Info($"Deleted User: {user.Username}");
             return user;
         }
 
-        public async Task<bool> CompareUserCredentials (RequestUser user)
+        public async Task<bool> CompareUserCredentials(RequestUser user)
         {
-            var userPassword = hasher.HashPassword(null!,user.Password);
-            var dbUser = await _userContext.Users.FindAsync(user.Username);
-            if (dbUser != null && dbUser.Password.Equals(userPassword))
+            if (string.IsNullOrWhiteSpace(user.Username) || string.IsNullOrWhiteSpace(user.Password))
             {
-                return true;
+                return false;
             }
-            return false;
+
+            var dbUser = await _userContext.Users
+                .FirstOrDefaultAsync(u => u.Username == user.Username);
+
+            if (dbUser is null || !dbUser.IsActive)
+            {
+                return false;
+            }
+
+            var result = _hasher.VerifyHashedPassword(dbUser.Username, dbUser.Password, user.Password);
+            return result != PasswordVerificationResult.Failed;
         }
     }
 }

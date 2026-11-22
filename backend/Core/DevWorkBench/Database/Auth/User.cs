@@ -15,11 +15,11 @@ namespace DevWorkBench;
 // Duplicate Usernames can't be allowed 
 public class User
 {
-    public int Id {get;set;}
+    public long Id {get;set;}
     public string Username {get;set;} = String.Empty;
     public string Password {get;set;} = String.Empty;
     public string Email {get;set;} = String.Empty;
     public bool IsActive {get;set;} = false;
-    public int RoleId {get;set;}
-    public Role Role;
+    public long RoleId {get;set;}
+    public Role Role {get;set;} = new Role();
 }
