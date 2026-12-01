@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 1000">
+  <defs>
+    <style>
+      .cls-1{fill:url(#linear-gradient-1);stroke:#000000;stroke-miterlimit:10}
+      .cls-2{fill:#222023}
+      .cls-3{fill:#2c184c}
+      .cls-4{fill:#22093d}
+      .cls-5{fill:#222023;stroke:#000000;stroke-miterlimit:10}
+      .cls-6{fill:#2c184c;stroke:#000000;stroke-width:0.25;stroke-miterlimit:10}
+      .cls-7{fill:#222023;stroke:#000000;stroke-width:0.25;stroke-miterlimit:10}
+      .cls-8{fill:#222023;stroke:#2c184c;stroke-width:7;stroke-miterlimit:10}
+      .cls-9{fill:#222023;stroke:#2c184c;stroke-width:9;stroke-miterlimit:10}
+    </style>
+    <linearGradient id="linear-gradient-1" x1="145.0906878" y1="472.8280072" x2="1044.5881753" y2="761.5273634" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="0.4671" stop-color="#000000"/>
+    </linearGradient>
+  </defs>
+  <title>Artboard 1</title>
+  <g id="Layer_1" data-name="Layer 1">
+    <path d="M262.9946608 194.7187107" class="cls-1"/>
+    <rect x="0.6406643" y="-0.0747095" width="998.4983511" height="999.8478722" class="cls-2"/>
+    <line x1="149.515625" y1="473.6640625" x2="91.4296875" y2="97.46875" class="cls-3"/>
+    <line x1="252.75" y1="801.0390625" x2="262.25" y2="359.484375" class="cls-3"/>
+    <path d="M310.265625 201.6875 C376.9434446 243.6819467 1055.9461879 911.2190561 902.28125 914.6796875 C837.1339392 916.1468461 -138.7160292 586.3434435 325.859375 504.1015625 C336.8706503 502.1522815 347.9446848 500.5758601 359.0625 499.375 L359.0625 499.375" class="cls-4"/>
+    <path d="M89.921875 239.9453125" class="cls-5"/>
+    <path d="M122.3985877 274.8048508 C163.3879305 269.1741736 327.1005753 417.8672093 262.9142127 427.8126633 C237.959724 431.6792747 154.0341479 412.3377844 132.6251502 361.3751633 C123.2686701 339.1027172 121.2758788 314.4227633 126.9376502 290.9376633" class="cls-4"/>
+    <path d="M13.6328125 205.421875" class="cls-6"/>
+    <path d="M10.109375 240.2890625" class="cls-6"/>
+    <path d="M22.671875 236.7890625" class="cls-7"/>
+    <path d="M550.8984375 266.5234375" class="cls-8"/>
+    <path d="M227.9765625 390.2734375" class="cls-9"/>
+  </g>
+</svg>

@@ -10,11 +10,6 @@ export function Login() {
    const [username, setUsername] = useState('');
    const [password, setPassword] = useState('');
    const [error, setError] = useState('');
-
-   const routeToRegister = () => {
-    navigate('/sign-up', { replace: true });
-   };
-
    
    const handleLoginSubmit = async (e: React.FormEvent) => {
         e.preventDefault();// prevent the default form submission behavior
@@ -56,7 +51,6 @@ export function Login() {
             <div className='loginFormFooter'>
                 <button type='reset' className='btn btn-secondary'>Reset</button>
                 <button type="submit" className='btn btn-primary'>Login</button>
-                <button type="button" className='btn btn-link' onClick={routeToRegister}>Register</button>
             </div>
             <div className={error ? 'errorBox' : 'hidden'}>
                 {error}

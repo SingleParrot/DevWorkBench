@@ -1,6 +1,83 @@
 @DevWorkBench_HostAddress = http://localhost:5184
+@adminUsersUrl = {{DevWorkBench_HostAddress}}/api/admin/users
+@adminToken = DEIN_ADMIN_JWT_TOKEN_HIER
+@testUsername = testadminuser
 
-GET {{DevWorkBench_HostAddress}}/weatherforecast/
+### 0. Auth-Check: Ohne Token sollte 401 Unauthorized kommen
+GET {{adminUsersUrl}}
 Accept: application/json
 
-###
+### 1. GET alle User abrufen (erwartet 200 OK)
+GET {{adminUsersUrl}}
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 2. POST neuen User anlegen (erwartet 201 Created)
+POST {{adminUsersUrl}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "{{testUsername}}",
+  "email": "testadminuser@example.com",
+  "password": "StrongPassword123!",
+  "roleId": 2
+}
+
+### 3. POST doppelten User testen (erwartet 409 Conflict)
+POST {{adminUsersUrl}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "username": "{{testUsername}}",
+  "email": "testadminuser@example.com",
+  "password": "StrongPassword123!",
+  "roleId": 2
+}
+
+### 4. GET einzelnen User per Name abrufen (erwartet 200 OK)
+GET {{adminUsersUrl}}/{{testUsername}}
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 5. GET nicht existenten User abrufen (erwartet 404 Not Found)
+GET {{adminUsersUrl}}/nonexistent_user_xyz
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 6. PUT User aktualisieren (erwartet 200 OK)
+PUT {{adminUsersUrl}}/{{testUsername}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "updated.adminuser@example.com",
+  "isActive": false,
+  "roleId": 2
+}
+
+### 7. PUT nicht existenten User testen (erwartet 404 Not Found)
+PUT {{adminUsersUrl}}/nonexistent_user_xyz
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+Accept: application/json
+
+{
+  "email": "nobody@example.com",
+  "isActive": true,
+  "roleId": 2
+}
+
+### 8. DELETE Test-User löschen (erwartet 200 OK)
+DELETE {{adminUsersUrl}}/{{testUsername}}
+Authorization: Bearer {{adminToken}}
+Accept: application/json
+
+### 9. DELETE bereits gelöschten User testen (erwartet 404 Not Found)
+DELETE {{adminUsersUrl}}/{{testUsername}}
+Authorization: Bearer {{adminToken}}
+Accept: application/json
